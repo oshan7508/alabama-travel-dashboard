@@ -1,0 +1,28 @@
+{
+"type": "FeatureCollection",
+"name": "rest_areas",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"xy_coordinate_resolution": 1e-05,
+"features": [
+{ "type": "Feature", "properties": { "facility": "Grand Bay Welcome Center", "kind": "welcome_center", "route": "I-10", "place": "Grand Bay" }, "geometry": { "type": "Point", "coordinates": [ -88.3884, 30.47822 ] } },
+{ "type": "Feature", "properties": { "facility": "Conecuh County Rest Area", "kind": "rest_area", "route": "I-65", "place": "Evergreen" }, "geometry": { "type": "Point", "coordinates": [ -87.08055, 31.35541 ] } },
+{ "type": "Feature", "properties": { "facility": "Chilton County Rest Area (Maplesville)", "kind": "rest_area", "route": "US-82", "place": "Maplesville" }, "geometry": { "type": "Point", "coordinates": [ -86.88713, 32.77828 ] } },
+{ "type": "Feature", "properties": { "facility": "Covington County Rest Area", "kind": "rest_area", "route": "US-331", "place": "Florala" }, "geometry": { "type": "Point", "coordinates": [ -86.29455, 31.09137 ] } },
+{ "type": "Feature", "properties": { "facility": "Cullman County Rest Area", "kind": "rest_area", "route": "I-65", "place": "Cullman" }, "geometry": { "type": "Point", "coordinates": [ -86.86449, 34.07405 ] } },
+{ "type": "Feature", "properties": { "facility": "Greene County Rest Area", "kind": "rest_area", "route": "I-59", "place": "Eutaw" }, "geometry": { "type": "Point", "coordinates": [ -87.94728, 32.85068 ] } },
+{ "type": "Feature", "properties": { "facility": "Houston Welcome Center", "kind": "welcome_center", "route": "US-231", "place": "Madrid" }, "geometry": { "type": "Point", "coordinates": [ -85.40677, 31.0088 ] } },
+{ "type": "Feature", "properties": { "facility": "Alabama Welcome Center", "kind": "welcome_center", "route": "I-59", "place": "Valley Head" }, "geometry": { "type": "Point", "coordinates": [ -85.56002, 34.70837 ] } },
+{ "type": "Feature", "properties": { "facility": "Macon County Rest Area", "kind": "rest_area", "route": "I-85", "place": "Notasulga" }, "geometry": { "type": "Point", "coordinates": [ -85.61178, 32.50144 ] } },
+{ "type": "Feature", "properties": { "facility": "Chilton County Rest Area", "kind": "rest_area", "route": "I-65", "place": "Clanton" }, "geometry": { "type": "Point", "coordinates": [ -86.63621, 32.90606 ] } },
+{ "type": "Feature", "properties": { "facility": "Robert S. Hardy Welcome Center", "kind": "welcome_center", "route": "I-20", "place": "Heflin" }, "geometry": { "type": "Point", "coordinates": [ -85.37237, 33.66876 ] } },
+{ "type": "Feature", "properties": { "facility": "Tuscaloosa County Rest Area", "kind": "rest_area", "route": "I-59", "place": "Tuscaloosa" }, "geometry": { "type": "Point", "coordinates": [ -87.32479, 33.18968 ] } },
+{ "type": "Feature", "properties": { "facility": "St. Clair County Rest Area", "kind": "rest_area", "route": "I-59", "place": "Ashville" }, "geometry": { "type": "Point", "coordinates": [ -86.28906, 33.86237 ] } },
+{ "type": "Feature", "properties": { "facility": "Butler County Rest Area", "kind": "rest_area", "route": "I-65", "place": "Greenville" }, "geometry": { "type": "Point", "coordinates": [ -86.6093, 31.88383 ] } },
+{ "type": "Feature", "properties": { "facility": "Sumter Welcome Center", "kind": "welcome_center", "route": "I-59", "place": "Cuba" }, "geometry": { "type": "Point", "coordinates": [ -88.39636, 32.44979 ] } },
+{ "type": "Feature", "properties": { "facility": "Baldwin Welcome Center", "kind": "welcome_center", "route": "I-10", "place": "Seminole" }, "geometry": { "type": "Point", "coordinates": [ -87.42201, 30.57777 ] } },
+{ "type": "Feature", "properties": { "facility": "Ardmore Welcome Center", "kind": "welcome_center", "route": "I-65", "place": "Elkmont" }, "geometry": { "type": "Point", "coordinates": [ -86.8924, 34.95459 ] } },
+{ "type": "Feature", "properties": { "facility": "Barbour County Rest Area", "kind": "rest_area", "route": "US-431", "place": "Eufaula" }, "geometry": { "type": "Point", "coordinates": [ -85.17666, 31.78232 ] } },
+{ "type": "Feature", "properties": { "facility": "Dale County Rest Area", "kind": "rest_area", "route": "US-231", "place": "Ozark" }, "geometry": { "type": "Point", "coordinates": [ -85.58324, 31.38902 ] } },
+{ "type": "Feature", "properties": { "facility": "Lanett Welcome Center", "kind": "welcome_center", "route": "I-85", "place": "Lanett" }, "geometry": { "type": "Point", "coordinates": [ -85.19705, 32.83954 ] } }
+]
+}

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alabama Travel Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html, body { height: 100%; margin: 0; font-family: Arial, sans-serif; }
+  body { display: flex; }
+  #panel { width: 290px; padding: 14px; box-sizing: border-box; overflow-y: auto; background: #fafafa; border-right: 1px solid #ddd; }
+  #map { flex: 1; min-height: 0; height: 100%; }
+  h1 { font-size: 18px; color: #b22222; margin: 0 0 2px; }
+  .sub { font-size: 12px; color: #666; margin-bottom: 12px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .card { background: #fff; border: 1px solid #e2e2e2; border-radius: 6px; padding: 8px; text-align: center; }
+  .card b { display: block; font-size: 22px; color: #222; }
+  .card span { font-size: 11px; color: #666; }
+  h2 { font-size: 13px; margin: 14px 0 6px; border-bottom: 1px solid #ddd; padding-bottom: 3px; }
+  label { display: block; font-size: 12px; margin: 5px 0 2px; }
+  select, input[type=range] { width: 100%; }
+  .chk label { display: inline-block; margin-right: 8px; }
+  button { margin-top: 14px; width: 100%; padding: 7px; border: 0; border-radius: 4px; background: #b22222; color: #fff; cursor: pointer; }
+  .note { font-size: 11px; color: #777; margin-top: 12px; line-height: 1.4; }
+  .town-label { background: none; border: none; box-shadow: none; font-weight: bold; font-size: 12px; color: #111; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+  .pop h3 { margin: 0 0 4px; }
+  .legend { background: rgba(255,255,255,0.92); padding: 8px 10px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.3); font-size: 12px; line-height: 1.6; }
+  .legend i { display: inline-block; width: 18px; margin-right: 6px; vertical-align: middle; }
+  .legend b.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+  @media (max-width: 700px) {
+    body { flex-direction: column; }
+    #panel { width: 100%; max-height: 45%; border-right: 0; border-bottom: 1px solid #ddd; }
+  }
+</style>
+</head>
+<body>
+
+<div id="panel">
+  <h1>Alabama Travel Dashboard</h1>
+  <div class="sub">Interstates, towns, rest areas and fuel stops</div>
+
+  <div class="cards">
+    <div class="card"><b id="s-towns">0</b><span>Towns shown</span></div>
+    <div class="card"><b id="s-rest">0</b><span>Rest areas / centers</span></div>
+    <div class="card"><b id="s-fuel">0</b><span>Fuel stops shown</span></div>
+    <div class="card"><b id="s-exit">0</b><span>Fuel on Interstate roads</span></div>
+  </div>
+
+  <h2>Towns</h2>
+  <label>Minimum population: <b id="pop-val">0</b></label>
+  <input type="range" id="pop" min="0" max="100000" step="2500" value="0">
+
+  <h2>Rest areas</h2>
+  <label>Facility type</label>
+  <select id="rest-kind">
+    <option value="all">All</option>
+    <option value="rest_area">Rest areas</option>
+    <option value="welcome_center">Welcome centers</option>
+  </select>
+
+  <h2>Fuel stops</h2>
+  <label>Road class</label>
+  <div class="chk">
+    <label><input type="checkbox" class="cls" value="interstate" checked> Interstate</label>
+    <label><input type="checkbox" class="cls" value="us_route" checked> US route</label>
+    <label><input type="checkbox" class="cls" value="state_route" checked> State route</label>
+  </div>
+  <label>Near Interstate</label>
+  <select id="fuel-int"><option value="all">All</option></select>
+  <label>Brand</label>
+  <select id="fuel-brand"><option value="all">All</option></select>
+
+  <button id="reset">Reset filters</button>
+  <div class="note">Data: US Census TIGER, ALDOT, OpenStreetMap, PAD-US. Fuel stops are a thinned selection for readability.</div>
+</div>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map('map').setView([32.8, -86.8], 7);
+
+const light = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+  attribution: 'Tiles &copy; Esri', maxZoom: 16
+}).addTo(map);
+const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
+});
+
+const pretty = s => s ? String(s).replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()) : '';
+const brandOf = p => p.brand || 'Unbranded';
+
+async function load(file) {
+  const r = await fetch(file);
+  return r.json();
+}
+
+(async () => {
+  const [counties, usr, inter, scenic, rest, fuel, towns] = await Promise.all([
+    load('counties.geojson'), load('us_routes.geojson'),
+    load('interstates.geojson'), load('scenic_byways.geojson'),
+    load('rest_areas.geojson'), load('fuel.geojson'), load('towns.geojson')
+  ]);
+
+  // Static layers
+  const countiesLyr = L.geoJSON(counties, { style: { color: '#999', weight: 1, fillOpacity: 0 } }).addTo(map);
+  const usLyr = L.geoJSON(usr, { style: { color: '#555', weight: 1.2 } }).addTo(map);
+  const intLyr = L.geoJSON(inter, { style: { color: '#b22222', weight: 3.5 } }).addTo(map);
+  const scenicLyr = L.geoJSON(scenic, { style: { color: '#f0b040', weight: 3 } }).addTo(map);
+
+  // Filterable layers (start empty, filled by update())
+  const townsLyr = L.geoJSON(null, {
+    pointToLayer: (f, ll) => {
+      const p = f.properties;
+      const big = p.tier === 'A';
+      return L.circleMarker(ll, {
+        radius: big ? 9 : Math.max(3, Math.sqrt(p.pop2020) / 30),
+        color: '#fff', weight: 1, fillColor: big ? '#111' : '#555', fillOpacity: 0.85
+      });
+    },
+    onEachFeature: (f, layer) => {
+      const p = f.properties;
+      const cls = p.pop2020 >= 50000 ? 'City, 50,000+' : p.pop2020 >= 10000 ? 'Town, 10,000 to 49,999' : 'Town, under 10,000';
+      layer.bindPopup(`<div class="pop"><h3>${p.name}</h3>Population (2020): <b>${Number(p.pop2020).toLocaleString()}</b><br>Class: ${cls}</div>`);
+      if (p.tier === 'A') layer.bindTooltip(p.name, { permanent: true, direction: 'right', offset: [8, 0], className: 'town-label' });
+    }
+  }).addTo(map);
+
+  const restLyr = L.geoJSON(null, {
+    pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 7, color: '#fff', weight: 1, fillColor: '#1f6fb5', fillOpacity: 1 }),
+    onEachFeature: (f, layer) => {
+      const p = f.properties;
+      layer.bindPopup(`<div class="pop"><h3>${p.facility}</h3>Type: ${pretty(p.kind)}<br>Route: ${p.route}<br>Nearest place: ${p.place}</div>`);
+    }
+  }).addTo(map);
+
+  const fuelLyr = L.geoJSON(null, {
+    pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 5, color: '#fff', weight: 1, fillColor: '#7b3fa0', fillOpacity: 0.9 }),
+    onEachFeature: (f, layer) => {
+      const p = f.properties;
+      layer.bindPopup(`<div class="pop"><h3>${p.name}</h3>Brand: ${brandOf(p)}<br>Road class: ${pretty(p.road_class)}<br>Near: ${p.exit_interstate || 'n/a'}</div>`);
+    }
+  }).addTo(map);
+
+  // Fill the dropdowns from the data
+  const ints = [...new Set(fuel.features.map(f => f.properties.exit_interstate).filter(Boolean))].sort();
+  const brands = [...new Set(fuel.features.map(f => brandOf(f.properties)))].sort();
+  const intSel = document.getElementById('fuel-int');
+  const brandSel = document.getElementById('fuel-brand');
+  ints.forEach(v => intSel.add(new Option(v, v)));
+  brands.forEach(v => brandSel.add(new Option(v, v)));
+
+  // Apply filters and refresh counts
+  function update() {
+    const minPop = +document.getElementById('pop').value;
+    const kind = document.getElementById('rest-kind').value;
+    const classes = [...document.querySelectorAll('.cls:checked')].map(c => c.value);
+    const intv = intSel.value;
+    const brand = brandSel.value;
+
+    document.getElementById('pop-val').textContent = minPop.toLocaleString();
+
+    const t = towns.features.filter(f => f.properties.pop2020 >= minPop);
+    const r = rest.features.filter(f => kind === 'all' || f.properties.kind === kind);
+    const fl = fuel.features.filter(f => {
+      const p = f.properties;
+      return classes.includes(p.road_class) &&
+             (intv === 'all' || p.exit_interstate === intv) &&
+             (brand === 'all' || brandOf(p) === brand);
+    });
+
+    townsLyr.clearLayers(); townsLyr.addData(t);
+    restLyr.clearLayers();  restLyr.addData(r);
+    fuelLyr.clearLayers();  fuelLyr.addData(fl);
+
+    document.getElementById('s-towns').textContent = t.length;
+    document.getElementById('s-rest').textContent = r.length;
+    document.getElementById('s-fuel').textContent = fl.length;
+    document.getElementById('s-exit').textContent = fl.filter(f => f.properties.road_class === 'interstate').length;
+  }
+
+  document.querySelectorAll('#panel input, #panel select').forEach(el => el.addEventListener('input', update));
+  document.getElementById('reset').addEventListener('click', () => {
+    document.getElementById('pop').value = 0;
+    document.getElementById('rest-kind').value = 'all';
+    document.querySelectorAll('.cls').forEach(c => c.checked = true);
+    intSel.value = 'all';
+    brandSel.value = 'all';
+    update();
+  });
+
+  update();
+
+  // Map furniture
+  map.fitBounds(countiesLyr.getBounds());
+  L.control.scale({ imperial: true, metric: true, position: 'bottomright' }).addTo(map);
+
+  const legend = L.control({ position: 'bottomleft' });
+  legend.onAdd = () => {
+    const d = L.DomUtil.create('div', 'legend');
+    d.innerHTML =
+      '<i style="background:#b22222;height:4px"></i>Interstate<br>' +
+      '<i style="background:#555;height:2px"></i>US route<br>' +
+      '<i style="background:#f0b040;height:4px"></i>Scenic byway<br>' +
+      '<b class="dot" style="background:#1f6fb5"></b>Rest area / welcome center<br>' +
+      '<b class="dot" style="background:#7b3fa0"></b>Fuel stop<br>' +
+      '<b class="dot" style="background:#111"></b>City 50,000+<br>' +
+      '<b class="dot" style="background:#555"></b>Town';
+    return d;
+  };
+  legend.addTo(map);
+
+  L.control.layers({ 'Light gray (Esri)': light, 'OpenStreetMap': osm }, {
+    'Towns': townsLyr, 'Interstates': intLyr, 'US routes': usLyr,
+    'Scenic byways': scenicLyr, 'Rest areas': restLyr,
+    'Fuel stops': fuelLyr, 'Counties': countiesLyr
+  }, { collapsed: true }).addTo(map);
+})();
+</script>
+</body>
+</html>
