@@ -5,6 +5,7 @@
 <title>Alabama Travel Dashboard</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
 <style>
   html, body { height: 100%; margin: 0; font-family: Arial, sans-serif; }
   body { display: flex; }
@@ -71,21 +72,43 @@
   <select id="fuel-brand"><option value="all">All</option></select>
 
   <button id="reset">Reset filters</button>
-  <div class="note">Data: US Census TIGER, ALDOT, OpenStreetMap, PAD-US. Fuel stops are a thinned selection for readability.</div>
+  <div class="note">Data: US Census TIGER, ALDOT, OpenStreetMap, PAD-US. Basemap: OpenFreeMap, &copy; OpenMapTiles, data from OpenStreetMap. Fuel stops are a thinned selection for readability.</div>
 </div>
 
 <div id="map"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
 <script>
 const map = L.map('map').setView([32.8, -86.8], 7);
 
-const light = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-  attribution: 'Tiles &copy; Esri', maxZoom: 16
-}).addTo(map);
+// Basemaps: OpenFreeMap Positron (light vector style) with OpenStreetMap raster as a fallback
 const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
 });
+
+let baseMaps = { 'OpenStreetMap': osm };
+try {
+  const positron = L.maplibreGL({
+    style: 'https://tiles.openfreemap.org/styles/positron',
+    attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+  }).addTo(map);
+
+  // Hide every label layer (place names, road names, POI icons) so the dashboard's own labels stand out
+  const gl = positron.getMaplibreMap();
+  const hideLabels = () => {
+    gl.getStyle().layers
+      .filter(l => l.type === 'symbol')
+      .forEach(l => gl.setLayoutProperty(l.id, 'visibility', 'none'));
+  };
+  if (gl.isStyleLoaded()) hideLabels(); else gl.once('load', hideLabels);
+
+  baseMaps = { 'Light (OpenFreeMap)': positron, 'OpenStreetMap': osm };
+} catch (e) {
+  console.warn('OpenFreeMap could not load, using OpenStreetMap instead.', e);
+  osm.addTo(map);
+}
 
 const pretty = s => s ? String(s).replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()) : '';
 const brandOf = p => p.brand || 'Unbranded';
@@ -210,7 +233,7 @@ async function load(file) {
   };
   legend.addTo(map);
 
-  L.control.layers({ 'Light gray (Esri)': light, 'OpenStreetMap': osm }, {
+  L.control.layers(baseMaps, {
     'Towns': townsLyr, 'Interstates': intLyr, 'US routes': usLyr,
     'Scenic byways': scenicLyr, 'Rest areas': restLyr,
     'Fuel stops': fuelLyr, 'Counties': countiesLyr
